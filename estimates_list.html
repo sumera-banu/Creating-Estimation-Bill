@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block title %}All Estimates - Falak Auto Works{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">ðŸ“‹ All Estimates</h1>
+    <p class="page-subtitle">View and manage all repair estimates</p>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <span>ðŸ—‚ï¸ Estimates List</span>
+        <a href="/estimate/new" class="btn btn-sm btn-primary" style="margin-left: auto;">âž• New Estimate</a>
+    </div>
+    <div class="card-body">
+        {% if estimates %}
+        <!-- Desktop Table -->
+        <div class="table-wrapper table-desktop">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Estimate #</th>
+                        <th>Date</th>
+                        <th>Customer</th>
+                        <th>Vehicle</th>
+                        <th>Car</th>
+                        <th class="text-right">Amount</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for est in estimates %}
+                    <tr>
+                        <td>
+                            <span class="font-mono font-bold" style="color: var(--primary);">{{ est.estimate_number }}</span>
+                        </td>
+                        <td>{{ est.created_at[:10] }}</td>
+                        <td>
+                            <strong>{{ est.customer_name }}</strong>
+                            {% if est.customer_phone %}
+                            <br><span class="text-muted">ðŸ“ž {{ est.customer_phone }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="font-mono">{{ est.vehicle_number }}</span>
+                        </td>
+                        <td>{{ est.company_name }} {{ est.model_name }}</td>
+                        <td class="text-right">
+                            <span class="font-mono font-bold" style="color: var(--success);">â‚¹{{ "{:,.0f}".format(est.grand_total) }}</span>
+                        </td>
+                        <td>
+                            <div class="btn-group" style="flex-wrap: nowrap;">
+                                <a href="/estimate/{{ est.id }}" class="btn btn-sm btn-outline">ðŸ‘ï¸ View</a>
+                                <a href="/estimate/{{ est.id }}/edit" class="btn btn-sm btn-accent">âœï¸ Edit</a>
+                                <a href="/estimate/{{ est.id }}/pdf" class="btn btn-sm btn-primary">ðŸ“„ PDF</a>
+                                {% if bill_map and est.id in bill_map %}
+                                <a href="/bill/{{ bill_map[est.id].id }}/edit" class="btn btn-sm btn-success">ðŸ’¾ Final Bill</a>
+                                {% else %}
+                                <a href="/estimate/{{ est.id }}/final-bill" class="btn btn-sm btn-success">ðŸ’¾ Final Bill</a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Mobile Cards -->
+        <div class="table-mobile">
+            {% for est in estimates %}
+            <div class="item-card">
+                <div class="item-card-header">
+                    <div>
+                        <div class="font-mono font-bold" style="color: var(--primary);">{{ est.estimate_number }}</div>
+                        <div class="text-muted" style="font-size: 0.75rem;">{{ est.created_at[:10] }}</div>
+                    </div>
+                    <div class="item-card-price" style="color: var(--success);">â‚¹{{ "{:,.0f}".format(est.grand_total) }}</div>
+                </div>
+                <div class="item-card-meta mb-md">
+                    <span>ðŸ‘¤ {{ est.customer_name }}</span>
+                    <span>ðŸš— {{ est.vehicle_number }}</span>
+                </div>
+                <div class="item-card-meta mb-md">
+                    <span>{{ est.company_name }} {{ est.model_name }} {{ est.variant_name }}</span>
+                </div>
+                {% if est.customer_phone %}
+                <div class="item-card-meta mb-md">
+                    <span>ðŸ“ž {{ est.customer_phone }}</span>
+                </div>
+                {% endif %}
+                <div class="btn-group">
+                    <a href="/estimate/{{ est.id }}" class="btn btn-sm btn-outline">ðŸ‘ï¸ View</a>
+                    <a href="/estimate/{{ est.id }}/edit" class="btn btn-sm btn-accent">âœï¸ Edit</a>
+                    <a href="/estimate/{{ est.id }}/pdf" class="btn btn-sm btn-primary">ðŸ“„ PDF</a>
+                    {% if bill_map and est.id in bill_map %}
+                    <a href="/bill/{{ bill_map[est.id].id }}/edit" class="btn btn-sm btn-success">ðŸ’¾ Final Bill</a>
+                    {% else %}
+                    <a href="/estimate/{{ est.id }}/final-bill" class="btn btn-sm btn-success">ðŸ’¾ Final Bill</a>
+                    {% endif %}
+                    <a href="https://wa.me/91{{ est.customer_phone.replace(' ', '').replace('-', '') }}?text=Hello!%20Your%20estimate%20{{ est.estimate_number }}%20is%20ready." target="_blank" class="btn btn-sm btn-whatsapp">ðŸ“±</a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon">ðŸ“‹</div>
+            <h3>No Estimates Yet</h3>
+            <p class="text-muted">Create your first estimate to get started</p>
+            <a href="/estimate/new" class="btn btn-primary btn-lg mt-lg">âž• Create First Estimate</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

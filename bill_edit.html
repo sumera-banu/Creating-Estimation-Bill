@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Bill - AutoFix</title>
+    <style>
+        :root {
+            --primary: #3b82f6;
+            --success: #10b981;
+            --danger: #ef4444;
+            --neutral-200: #e5e7eb;
+            --neutral-300: #d1d5db;
+            --neutral-500: #6b7280;
+            --radius-lg: 12px;
+            --space-md: 12px;
+            --space-lg: 20px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            padding: 20px;
+            background: #f9fafb;
+            color: #1f2937;
+        }
+
+        .page-header {
+            margin-bottom: 30px;
+        }
+
+        .page-title {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .page-subtitle {
+            font-size: 1.25rem;
+            color: var(--neutral-500);
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            text-decoration: none;
+            display: inline-block;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #2563eb;
+        }
+
+        .btn-outline {
+            background: white;
+            color: var(--primary);
+            border: 2px solid var(--primary);
+        }
+
+        .btn-outline:hover {
+            background: #eff6ff;
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #059669;
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #dc2626;
+        }
+
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 0.875rem;
+        }
+
+        .card {
+            background: white;
+            border-radius: var(--radius-lg);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .card-header {
+            padding: var(--space-lg);
+            border-bottom: 1px solid var(--neutral-200);
+            font-weight: 600;
+            font-size: 1.125rem;
+        }
+
+        .card-body {
+            padding: var(--space-lg);
+        }
+
+        .mb-lg {
+            margin-bottom: var(--space-lg);
+        }
+
+        .mt-md {
+            margin-top: var(--space-md);
+        }
+
+        .mb-0 {
+            margin-bottom: 0;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: var(--space-lg);
+            margin-bottom: var(--space-lg);
+        }
+
+        .form-group {
+            margin-bottom: var(--space-lg);
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 500;
+            font-size: 0.875rem;
+        }
+
+        .form-label.required::after {
+            content: ' *';
+            color: var(--danger);
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--neutral-300);
+            border-radius: 8px;
+            font-size: 1rem;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .form-control:disabled {
+            background: #f3f4f6;
+            cursor: not-allowed;
+        }
+
+        .form-control-sm {
+            padding: 0.375rem 0.5rem;
+            font-size: 0.875rem;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .table thead {
+            background: #f9fafb;
+        }
+
+        .table th,
+        .table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid var(--neutral-200);
+        }
+
+        .table th {
+            font-weight: 600;
+            font-size: 0.875rem;
+            color: var(--neutral-500);
+        }
+
+        .text-right {
+            text-align: right !important;
+        }
+
+        .text-success {
+            color: var(--success);
+        }
+
+        .text-danger {
+            color: var(--danger);
+        }
+
+        .font-mono {
+            font-family: 'Courier New', monospace;
+        }
+
+        .font-bold {
+            font-weight: 700;
+        }
+
+        .badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .badge-active {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .badge-success {
+            background-color: var(--success);
+            color: white;
+        }
+
+        .removed-row {
+            background-color: #fff5f5;
+            opacity: 0.7;
+        }
+
+        .removed-row input {
+            text-decoration: line-through;
+            color: var(--danger);
+        }
+
+        .additional-row {
+            background-color: #f0fff4;
+        }
+
+        .keep-checkbox {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .summary-box {
+            background: #f9fafb;
+            padding: var(--space-lg);
+            border-radius: 8px;
+        }
+
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--neutral-200);
+        }
+
+        .summary-row:last-child {
+            border-bottom: none;
+        }
+
+        .summary-row.total {
+            font-size: 1.25rem;
+            font-weight: 700;
+            padding-top: 16px;
+            margin-top: 8px;
+            border-top: 2px solid var(--neutral-300);
+        }
+
+        .summary-label {
+            font-weight: 500;
+        }
+
+        .summary-value {
+            font-weight: 600;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: var(--radius-lg);
+            width: 90%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow: auto;
+        }
+
+        .modal-header {
+            padding: var(--space-lg);
+            border-bottom: 1px solid var(--neutral-200);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h3 {
+            margin: 0;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            padding: 0;
+            line-height: 1;
+        }
+
+        .modal-body {
+            padding: var(--space-lg);
+        }
+
+        .modal-footer {
+            padding: var(--space-lg);
+            border-top: 1px solid var(--neutral-200);
+            display: flex;
+            gap: var(--space-md);
+            justify-content: flex-end;
+        }
+
+        .divider {
+            text-align: center;
+            margin: var(--space-lg) 0;
+            position: relative;
+            color: var(--neutral-500);
+            font-size: 0.875rem;
+        }
+
+        .divider::before,
+        .divider::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            width: 40%;
+            height: 1px;
+            background: var(--neutral-300);
+        }
+
+        .divider::before { left: 0; }
+        .divider::after { right: 0; }
+
+        @media (max-width: 768px) {
+            .table td input {
+                width: 100% !important;
+            }
+            
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="page-header">
+        <h1 class="page-title">Edit Bill</h1>
+        <p class="page-subtitle" id="billNumber">Loading...</p>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="btn-group mb-lg">
+        <a href="#" class="btn btn-outline" id="backBtn">← Back to View</a>
+        <a href="#" class="btn btn-primary" id="pdfBtn">📄 Download PDF</a>
+    </div>
+
+    <!-- Customer & Vehicle Details -->
+    <div class="card mb-lg">
+        <div class="card-header">👤 Customer & Vehicle Details</div>
+        <div class="card-body">
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label required">Customer Name</label>
+                    <input type="text" class="form-control" id="customerName" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Phone Number</label>
+                    <input type="tel" class="form-control" id="customerPhone">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Address</label>
+                <input type="text" class="form-control" id="customerAddress">
+            </div>
+            <div class="form-group">
+                <label class="form-label required">Vehicle Number</label>
+                <input type="text" class="form-control" id="vehicleNumber" required style="text-transform: uppercase;">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Car</label>
+                <input type="text" class="form-control" id="carDetails" disabled>
+            </div>
+            <button type="button" class="btn btn-primary" onclick="updateCustomerInfo()">💾 Save Customer Info</button>
+        </div>
+    </div>
+
+    <!-- Parts List -->
+    <div class="card mb-lg">
+        <div class="card-header">
+            🔩 Parts
+            <button type="button" class="btn btn-sm btn-success" style="float: right; margin-top: -4px;" onclick="showAddPartModal()">+ Add Part</button>
+        </div>
+        <div class="card-body">
+            <div class="table-wrapper">
+                <table class="table" id="partsTable">
+                    <thead>
+                        <tr>
+                            <th style="width: 40px;">Keep</th>
+                            <th>#</th>
+                            <th>Part Name</th>
+                            <th>Code</th>
+                            <th class="text-right">Qty</th>
+                            <th class="text-right">Unit Price</th>
+                            <th class="text-right">Total</th>
+                            <th>Type</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="partsTableBody">
+                        <!-- Parts will be populated here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Services List -->
+    <div class="card mb-lg">
+        <div class="card-header">
+            🛠️ Service Charges
+            <button type="button" class="btn btn-sm btn-success" style="float: right; margin-top: -4px;" onclick="showAddServiceModal()">+ Add Service</button>
+        </div>
+        <div class="card-body">
+            <div class="table-wrapper">
+                <table class="table" id="servicesTable">
+                    <thead>
+                        <tr>
+                            <th style="width: 40px;">Keep</th>
+                            <th>#</th>
+                            <th>Service Description</th>
+                            <th class="text-right">Amount</th>
+                            <th>Type</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="servicesTableBody">
+                        <!-- Services will be populated here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notes -->
+    <div class="card mb-lg">
+        <div class="card-header">📝 Notes</div>
+        <div class="card-body">
+            <div class="form-group mb-0">
+                <textarea class="form-control" id="notes" rows="3"></textarea>
+            </div>
+            <button type="button" class="btn btn-primary mt-md" onclick="updateCustomerInfo()">💾 Save Notes</button>
+        </div>
+    </div>
+
+    <!-- Bill Summary -->
+    <div class="card mb-lg">
+        <div class="card-header">💰 Bill Summary</div>
+        <div class="card-body">
+            <div class="summary-box">
+                <div class="summary-row">
+                    <span class="summary-label">Original Estimate Total</span>
+                    <span class="summary-value font-mono" id="originalTotal">₹0</span>
+                </div>
+                <div class="summary-row text-danger">
+                    <span class="summary-label">Less: Removed Items</span>
+                    <span class="summary-value font-mono" id="removedTotal">-₹0</span>
+                </div>
+                <div class="summary-row text-success">
+                    <span class="summary-label">Plus: Additional Items</span>
+                    <span class="summary-value font-mono" id="additionalTotal">+₹0</span>
+                </div>
+                <div class="summary-row total">
+                    <span class="summary-label">FINAL BILL AMOUNT</span>
+                    <span class="summary-value font-mono" id="finalTotal" style="font-size: 1.5rem; color: var(--success);">₹0</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Part Modal -->
+    <div class="modal" id="addPartModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Add Part</h3>
+                <button type="button" class="modal-close" onclick="closeModal('addPartModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">Select from Catalog</label>
+                    <select class="form-control" id="catalogPart" onchange="fillPartFromCatalog()">
+                        <option value="">-- Select Part --</option>
+                    </select>
+                </div>
+                <div class="divider">OR Enter Custom Part</div>
+                <div class="form-group">
+                    <label class="form-label required">Part Name</label>
+                    <input type="text" class="form-control" id="newPartName" required>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Part Code</label>
+                        <input type="text" class="form-control" id="newPartCode">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label required">Quantity</label>
+                        <input type="number" class="form-control" id="newPartQty" value="1" min="1">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label required">Unit Price</label>
+                        <input type="number" class="form-control" id="newPartPrice" value="0" min="0">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" onclick="closeModal('addPartModal')">Cancel</button>
+                <button type="button" class="btn btn-success" onclick="addPart()">Add Part</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Service Modal -->
+    <div class="modal" id="addServiceModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Add Service</h3>
+                <button type="button" class="modal-close" onclick="closeModal('addServiceModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">Select from Catalog</label>
+                    <select class="form-control" id="catalogService" onchange="fillServiceFromCatalog()">
+                        <option value="">-- Select Service --</option>
+                    </select>
+                </div>
+                <div class="divider">OR Enter Custom Service</div>
+                <div class="form-group">
+                    <label class="form-label required">Service Name</label>
+                    <input type="text" class="form-control" id="newServiceName" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label required">Price</label>
+                    <input type="number" class="form-control" id="newServicePrice" value="0" min="0">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" onclick="closeModal('addServiceModal')">Cancel</button>
+                <button type="button" class="btn btn-success" onclick="addService()">Add Service</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let billId = null;
+        let billData = {};
+        let variantParts = [];
+        let allServices = [];
+
+        // Initialize page on load
+        window.addEventListener('DOMContentLoaded', function() {
+            // Get bill ID from URL
+            const urlParts = window.location.pathname.split('/');
+            billId = parseInt(urlParts[2]); // Assuming URL is /bill/{id}/edit
+            
+            // Load bill data
+            loadBillData();
+        });
+
+        async function loadBillData() {
+            try {
+                const response = await fetch(`/api/bill/${billId}`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    billData = data.bill;
+                    variantParts = data.variant_parts || [];
+                    allServices = data.all_services || [];
+                    
+                    populatePage();
+                } else {
+                    showToast('Error loading bill data', 'error');
+                }
+            } catch (e) {
+                console.error('Error:', e);
+                showToast('Error loading bill data', 'error');
+            }
+        }
+
+        function populatePage() {
+            // Set page header
+            document.getElementById('billNumber').textContent = billData.bill_number;
+            
+            // Set navigation links
+            document.getElementById('backBtn').href = `/bill/${billId}`;
+            document.getElementById('pdfBtn').href = `/bill/${billId}/pdf`;
+            
+            // Populate customer info
+            document.getElementById('customerName').value = billData.customer_name || '';
+            document.getElementById('customerPhone').value = billData.customer_phone || '';
+            document.getElementById('customerAddress').value = billData.customer_address || '';
+            document.getElementById('vehicleNumber').value = billData.vehicle_number || '';
+            document.getElementById('carDetails').value = `${billData.company_name} ${billData.model_name} ${billData.variant_name}`;
+            document.getElementById('notes').value = billData.notes || '';
+            
+            // Populate parts table
+            populatePartsTable(billData.items || []);
+            
+            // Populate services table
+            populateServicesTable(billData.services || []);
+            
+            // Populate catalogs
+            populatePartsCatalog();
+            populateServicesCatalog();
+            
+            // Update summary
+            updateSummary();
+        }
+
+        function populatePartsTable(items) {
+            const tbody = document.getElementById('partsTableBody');
+            tbody.innerHTML = '';
+            
+            items.forEach((item, index) => {
+                const row = document.createElement('tr');
+                row.dataset.id = item.id;
+                row.className = `${item.is_removed ? 'removed-row' : ''} ${item.item_type === 'additional' ? 'additional-row' : ''}`;
+                
+                row.innerHTML = `
+                    <td>
+                        ${item.item_type === 'original' 
+                            ? `<input type="checkbox" class="keep-checkbox" ${!item.is_removed ? 'checked' : ''} data-item-id="${item.id}" data-type="item">`
+                            : '<span class="text-success">✓</span>'
+                        }
+                    </td>
+                    <td>${index + 1}</td>
+                    <td>
+                        <input type="text" class="form-control form-control-sm part-name" value="${item.part_name}" data-item-id="${item.id}">
+                    </td>
+                    <td>
+                        <input type="text" class="form-control form-control-sm part-code" value="${item.part_code || ''}" style="width: 80px;" data-item-id="${item.id}">
+                    </td>
+                    <td>
+                        <input type="number" class="form-control form-control-sm text-right part-qty" value="${item.quantity}" min="1" style="width: 60px;" data-item-id="${item.id}">
+                    </td>
+                    <td>
+                        <input type="number" class="form-control form-control-sm text-right part-price" value="${item.unit_price}" min="0" style="width: 100px;" data-item-id="${item.id}">
+                    </td>
+                    <td class="text-right font-mono font-bold item-total">
+                        ${item.is_removed 
+                            ? `<span class="text-danger">-₹${formatNumber(item.total_price)}</span>`
+                            : `₹${formatNumber(item.total_price)}`
+                        }
+                    </td>
+                    <td>
+                        ${item.item_type === 'original'
+                            ? '<span class="badge badge-active">Original</span>'
+                            : '<span class="badge badge-success">Added</span>'
+                        }
+                    </td>
+                    <td>
+                        ${item.item_type === 'additional'
+                            ? `<button type="button" class="btn btn-sm btn-danger delete-item-btn" data-item-id="${item.id}">🗑️</button>`
+                            : ''
+                        }
+                    </td>
+                `;
+                
+                tbody.appendChild(row);
+            });
+        }
+
+        function populateServicesTable(services) {
+            const tbody = document.getElementById('servicesTableBody');
+            tbody.innerHTML = '';
+            
+            services.forEach((svc, index) => {
+                const row = document.createElement('tr');
+                row.dataset.id = svc.id;
+                row.className = `${svc.is_removed ? 'removed-row' : ''} ${svc.service_type === 'additional' ? 'additional-row' : ''}`;
+                
+                row.innerHTML = `
+                    <td>
+                        ${svc.service_type === 'original'
+                            ? `<input type="checkbox" class="keep-checkbox" ${!svc.is_removed ? 'checked' : ''} data-service-id="${svc.id}" data-type="service">`
+                            : '<span class="text-success">✓</span>'
+                        }
+                    </td>
+                    <td>${index + 1}</td>
+                    <td>
+                        <input type="text" class="form-control form-control-sm service-name" value="${svc.service_name}" data-service-id="${svc.id}">
+                    </td>
+                    <td>
+                        <input type="number" class="form-control form-control-sm text-right service-price" value="${svc.price}" min="0" style="width: 120px;" data-service-id="${svc.id}">
+                    </td>
+                    <td>
+                        ${svc.service_type === 'original'
+                            ? '<span class="badge badge-active">Original</span>'
+                            : '<span class="badge badge-success">Added</span>'
+                        }
+                    </td>
+                    <td>
+                        ${svc.service_type === 'additional'
+                            ? `<button type="button" class="btn btn-sm btn-danger delete-service-btn" data-service-id="${svc.id}">🗑️</button>`
+                            : ''
+                        }
+                    </td>
+                `;
+                
+                tbody.appendChild(row);
+            });
+        }
+
+        function populatePartsCatalog() {
+            const select = document.getElementById('catalogPart');
+            select.innerHTML = '<option value="">-- Select Part --</option>';
+            
+            variantParts.forEach(part => {
+                const option = document.createElement('option');
+                option.value = part.id;
+                option.dataset.name = part.part_name;
+                option.dataset.code = part.part_code || '';
+                option.dataset.price = part.unit_price;
+                option.textContent = `${part.part_name} - ₹${formatNumber(part.unit_price)}`;
+                select.appendChild(option);
+            });
+        }
+
+        function populateServicesCatalog() {
+            const select = document.getElementById('catalogService');
+            select.innerHTML = '<option value="">-- Select Service --</option>';
+            
+            allServices.forEach(svc => {
+                const option = document.createElement('option');
+                option.value = svc.id;
+                option.dataset.name = svc.name;
+                option.dataset.price = svc.default_price;
+                option.textContent = `${svc.name} - ₹${formatNumber(svc.default_price)}`;
+                select.appendChild(option);
+            });
+        }
+
+        function updateSummary() {
+            const originalTotal = (billData.original_parts_total || 0) + (billData.original_service_total || 0);
+            const removedTotal = (billData.removed_parts_total || 0) + (billData.removed_service_total || 0);
+            const additionalTotal = (billData.additional_parts_total || 0) + (billData.additional_service_total || 0);
+            const finalTotal = billData.final_total || 0;
+            
+            document.getElementById('originalTotal').textContent = `₹${formatNumber(originalTotal)}`;
+            document.getElementById('removedTotal').textContent = `-₹${formatNumber(removedTotal)}`;
+            document.getElementById('additionalTotal').textContent = `+₹${formatNumber(additionalTotal)}`;
+            document.getElementById('finalTotal').textContent = `₹${formatNumber(finalTotal)}`;
+        }
+
+        function formatNumber(num) {
+            return new Intl.NumberFormat('en-IN').format(Math.round(num));
+        }
+
+        function showToast(message, type = 'success') {
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            toast.textContent = message;
+            toast.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                padding: 15px 20px;
+                background: ${type === 'success' ? '#10b981' : '#ef4444'};
+                color: white;
+                border-radius: 8px;
+                z-index: 10000;
+                box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            `;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        function showModal(id) {
+            document.getElementById(id).classList.add('show');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('show');
+        }
+
+        function showAddPartModal() {
+            document.getElementById('catalogPart').value = '';
+            document.getElementById('newPartName').value = '';
+            document.getElementById('newPartCode').value = '';
+            document.getElementById('newPartQty').value = '1';
+            document.getElementById('newPartPrice').value = '0';
+            showModal('addPartModal');
+        }
+
+        function showAddServiceModal() {
+            document.getElementById('catalogService').value = '';
+            document.getElementById('newServiceName').value = '';
+            document.getElementById('newServicePrice').value = '0';
+            showModal('addServiceModal');
+        }
+
+        function fillPartFromCatalog() {
+            const select = document.getElementById('catalogPart');
+            const option = select.options[select.selectedIndex];
+            if (option.value) {
+                document.getElementById('newPartName').value = option.dataset.name;
+                document.getElementById('newPartCode').value = option.dataset.code;
+                document.getElementById('newPartPrice').value = option.dataset.price;
+            }
+        }
+
+        function fillServiceFromCatalog() {
+            const select = document.getElementById('catalogService');
+            const option = select.options[select.selectedIndex];
+            if (option.value) {
+                document.getElementById('newServiceName').value = option.dataset.name;
+                document.getElementById('newServicePrice').value = option.dataset.price;
+            }
+        }
+
+        async function updateCustomerInfo() {
+            try {
+                const response = await fetch(`/api/bill/${billId}/update`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        customer_name:document.getElementById('customerName').value,
+customer_phone: document.getElementById('customerPhone').value,
+customer_address: document.getElementById('customerAddress').value,
+vehicle_number: document.getElementById('vehicleNumber').value,
+notes: document.getElementById('notes').value
+})
+});
+const data = await response.json();
+if (data.success) {
+showToast('Customer info updated!');
+} else {
+showToast('Error: ' + data.error, 'error');
+}
+} catch (e) {
+showToast('Error updating info', 'error');
+}
+}
+async function addPart() {
+        const partName = document.getElementById('newPartName').value;
+        const partCode = document.getElementById('newPartCode').value;
+        const quantity = parseInt(document.getElementById('newPartQty').value) || 1;
+        const unitPrice = parseFloat(document.getElementById('newPartPrice').value) || 0;
+        
+        if (!partName) {
+            showToast('Part name is required', 'error');
+            return;
+        }
+        
+        try {
+            const response = await fetch(`/api/bill/${billId}/item/add`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ part_name: partName, part_code: partCode, quantity, unit_price: unitPrice })
+            });
+            const data = await response.json();
+            if (data.success) {
+                closeModal('addPartModal');
+                showToast('Part added!');
+                location.reload();
+            } else {
+                showToast('Error: ' + data.error, 'error');
+            }
+        } catch (e) {
+            showToast('Error adding part', 'error');
+        }
+    }
+
+    async function addService() {
+        const serviceName = document.getElementById('newServiceName').value;
+        const price = parseFloat(document.getElementById('newServicePrice').value) || 0;
+        
+        if (!serviceName) {
+            showToast('Service name is required', 'error');
+            return;
+        }
+        
+        try {
+            const response = await fetch(`/api/bill/${billId}/service/add`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ service_name: serviceName, price })
+            });
+            const data = await response.json();
+            if (data.success) {
+                closeModal('addServiceModal');
+                showToast('Service added!');
+                location.reload();
+            } else {
+                showToast('Error: ' + data.error, 'error');
+            }
+        } catch (e) {
+            showToast('Error adding service', 'error');
+        }
+    }
+
+    // Event delegation for keep checkboxes
+    document.addEventListener('change', function(e) {
+        if (e.target.classList.contains('keep-checkbox')) {
+            const type = e.target.dataset.type;
+            const id = e.target.dataset.itemId || e.target.dataset.serviceId;
+            toggleRemove(id, type);
+        }
+    });
+
+    // Event delegation for part updates
+    document.addEventListener('change', function(e) {
+        if (e.target.classList.contains('part-name') || 
+            e.target.classList.contains('part-code') || 
+            e.target.classList.contains('part-qty') || 
+            e.target.classList.contains('part-price')) {
+            const itemId = e.target.dataset.itemId;
+            const row = e.target.closest('tr');
+            updateItem(itemId, row);
+        }
+    });
+
+    // Event delegation for service updates
+    document.addEventListener('change', function(e) {
+        if (e.target.classList.contains('service-name') || 
+            e.target.classList.contains('service-price')) {
+            const serviceId = e.target.dataset.serviceId;
+            const row = e.target.closest('tr');
+            updateService(serviceId, row);
+        }
+    });
+
+    // Event delegation for delete buttons
+    document.addEventListener('click', function(e) {
+        if (e.target.classList.contains('delete-item-btn')) {
+            const itemId = e.target.dataset.itemId;
+            deleteItem(itemId);
+        }
+        if (e.target.classList.contains('delete-service-btn')) {
+            const serviceId = e.target.dataset.serviceId;
+            deleteService(serviceId);
+        }
+    });
+
+    async function toggleRemove(id, type) {
+        const endpoint = type === 'item' 
+            ? `/api/bill/${billId}/item/${id}/toggle-remove`
+            : `/api/bill/${billId}/service/${id}/toggle-remove`;
+        
+        try {
+            const response = await fetch(endpoint, { method: 'POST' });
+            const data = await response.json();
+            if (data.success) {
+                location.reload();
+            } else {
+                showToast('Error: ' + data.error, 'error');
+            }
+        } catch (e) {
+            showToast('Error toggling item', 'error');
+        }
+    }
+
+    async function updateItem(itemId, row) {
+        const partName = row.querySelector('.part-name').value;
+        const partCode = row.querySelector('.part-code').value;
+        const quantity = parseInt(row.querySelector('.part-qty').value) || 1;
+        const unitPrice = parseFloat(row.querySelector('.part-price').value) || 0;
+        
+        try {
+            const response = await fetch(`/api/bill/${billId}/item/${itemId}/update`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ part_name: partName, part_code: partCode, quantity, unit_price: unitPrice })
+            });
+            const data = await response.json();
+            if (data.success) {
+                location.reload();
+            } else {
+                showToast('Error: ' + data.error, 'error');
+            }
+        } catch (e) {
+            showToast('Error updating part', 'error');
+        }
+    }
+
+    async function deleteItem(itemId) {
+        if (!confirm('Delete this part?')) return;
+        
+        try {
+            const response = await fetch(`/api/bill/${billId}/item/${itemId}/delete`, {
+                method: 'POST'
+            });
+            const data = await response.json();
+            if (data.success) {
+                location.reload();
+            } else {
+                showToast('Error: ' + data.error, 'error');
+            }
+        } catch (e) {
+            showToast('Error deleting part', 'error');
+        }
+    }
+
+    async function updateService(serviceId, row) {
+        const serviceName = row.querySelector('.service-name').value;
+        const price = parseFloat(row.querySelector('.service-price').value) || 0;
+        
+        try {
+            const response = await fetch(`/api/bill/${billId}/service/${serviceId}/update`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ service_name: serviceName, price })
+            });
+            const data = await response.json();
+            if (data.success) {
+                location.reload();
+            } else {
+                showToast('Error: ' + data.error, 'error');
+            }
+        } catch (e) {
+            showToast('Error updating service', 'error');
+        }
+    }
+
+    async function deleteService(serviceId) {
+        if (!confirm('Delete this service?')) return;
+        
+        try {
+            const response = await fetch(`/api/bill/${billId}/service/${serviceId}/delete`, {
+                method: 'POST'
+            });
+            const data = await response.json();
+            if (data.success) {
+                location.reload();
+            } else {
+                showToast('Error: ' + data.error, 'error');
+            }
+        } catch (e) {
+            showToast('Error deleting service', 'error');
+        }
+    }
+</script>

@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+
+{% block title %}Settings - AutoFix{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">Shop Settings</h1>
+    <p class="page-subtitle">Configure your shop details for PDF bills</p>
+</div>
+
+<form id="settingsForm" onsubmit="return saveSettings(event)">
+    <div class="card mb-lg">
+        <div class="card-header">ðŸª Shop Information</div>
+        <div class="card-body">
+            <div class="form-group">
+                <label class="form-label required">Shop Name</label>
+                <input type="text" class="form-control" id="shopName" 
+                       value="{{ settings.shop_name or '' }}" 
+                       placeholder="e.g., AutoFix Car Repair Center" required>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Owner Name</label>
+                    <input type="text" class="form-control" id="ownerName" 
+                           value="{{ settings.owner_name or '' }}" 
+                           placeholder="e.g., Rajesh Kumar">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">GST Number</label>
+                    <input type="text" class="form-control" id="gstNumber" 
+                           value="{{ settings.gst_number or '' }}" 
+                           placeholder="e.g., 29ABCDE1234F1Z5">
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Address</label>
+                <textarea class="form-control" id="shopAddress" rows="3" 
+                          placeholder="Full shop address">{{ settings.shop_address or '' }}</textarea>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Phone Number</label>
+                    <input type="tel" class="form-control" id="phoneNumber" 
+                           value="{{ settings.shop_phone or '' }}" 
+                           placeholder="e.g., 9876543210">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Email</label>
+                    <input type="email" class="form-control" id="email" 
+                           value="{{ settings.shop_email or '' }}" 
+                           placeholder="e.g., contact@autofix.com">
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="card mb-lg">
+        <div class="card-header">ðŸ“„ PDF Settings</div>
+        <div class="card-body">
+            <div class="form-group">
+                <label class="form-label">Estimate Terms & Conditions</label>
+                <textarea class="form-control" id="estimateTerms" rows="4" 
+                          placeholder="Terms to display on estimate PDF">{{ settings.estimate_terms or 'This is an estimate only. Actual costs may vary based on parts availability and additional repairs discovered. Estimate valid for 7 days.' }}</textarea>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Bill Terms & Conditions</label>
+                <textarea class="form-control" id="billTerms" rows="4" 
+                          placeholder="Terms to display on final bill PDF">{{ settings.bill_terms or 'Thank you for your business! Payment due on delivery. Parts warranty as per manufacturer terms. Labor warranty: 30 days.' }}</textarea>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Footer Text</label>
+                <input type="text" class="form-control" id="footerText" 
+                       value="{{ settings.footer_text or '' }}" 
+                       placeholder="e.g., Thank you for choosing AutoFix!">
+            </div>
+        </div>
+    </div>
+    
+    <div class="card mb-lg">
+        <div class="card-header">ðŸ¦ Bank Details (Optional)</div>
+        <div class="card-body">
+            <p class="text-muted mb-lg">Add bank details to display on bills for online payment</p>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Bank Name</label>
+                    <input type="text" class="form-control" id="bankName" 
+                           value="{{ settings.bank_name or '' }}" 
+                           placeholder="e.g., State Bank of India">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Account Holder Name</label>
+                    <input type="text" class="form-control" id="accountName" 
+                           value="{{ settings.account_name or '' }}" 
+                           placeholder="e.g., AutoFix Car Repairs">
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Account Number</label>
+                    <input type="text" class="form-control" id="accountNumber" 
+                           value="{{ settings.account_number or '' }}" 
+                           placeholder="e.g., 1234567890">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">IFSC Code</label>
+                    <input type="text" class="form-control" id="ifscCode" 
+                           value="{{ settings.ifsc_code or '' }}" 
+                           placeholder="e.g., SBIN0001234">
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">UPI ID</label>
+                <input type="text" class="form-control" id="upiId" 
+                       value="{{ settings.upi_id or '' }}" 
+                       placeholder="e.g., autofix@upi">
+            </div>
+        </div>
+    </div>
+    
+    <div class="btn-group">
+        <button type="submit" class="btn btn-success btn-lg" id="saveBtn">
+            ðŸ’¾ Save Settings
+        </button>
+    </div>
+</form>
+
+<style>
+    .form-label.required::after {
+        content: " *";
+        color: var(--danger);
+    }
+</style>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    async function saveSettings(event) {
+        event.preventDefault();
+        
+        const saveBtn = document.getElementById('saveBtn');
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Saving...';
+        
+        const data = {
+            shop_name: document.getElementById('shopName').value.trim(),
+            owner_name: document.getElementById('ownerName').value.trim(),
+            gst_number: document.getElementById('gstNumber').value.trim(),
+            address: document.getElementById('shopAddress').value.trim(),
+            phone: document.getElementById('phoneNumber').value.trim(),
+            email: document.getElementById('email').value.trim(),
+            estimate_terms: document.getElementById('estimateTerms').value.trim(),
+            bill_terms: document.getElementById('billTerms').value.trim(),
+            footer_text: document.getElementById('footerText').value.trim(),
+            bank_name: document.getElementById('bankName').value.trim(),
+            account_name: document.getElementById('accountName').value.trim(),
+            account_number: document.getElementById('accountNumber').value.trim(),
+            ifsc_code: document.getElementById('ifscCode').value.trim(),
+            upi_id: document.getElementById('upiId').value.trim()
+        };
+        
+        try {
+            const response = await fetch('/api/settings', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                showToast('Settings saved successfully!', 'success');
+            } else {
+                throw new Error(result.error || 'Failed to save settings');
+            }
+        } catch (error) {
+            showToast(error.message, 'error');
+        } finally {
+            saveBtn.disabled = false;
+            saveBtn.textContent = 'ðŸ’¾ Save Settings';
+        }
+        
+        return false;
+    }
+</script>
+{% endblock %}

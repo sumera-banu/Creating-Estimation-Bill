@@ -1,0 +1,679 @@
+{% extends "base.html" %}
+
+{% block title %}Create Final Bill - AutoFix{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">Create Final Bill</h1>
+    <p class="page-subtitle">Based on Estimate: {{ estimate.estimate_number }}</p>
+</div>
+
+<form id="billForm" onsubmit="return submitBill(event)">
+    <!-- Estimate Reference -->
+    <div class="alert alert-info mb-lg">
+        <strong>ðŸ“‹ Estimate Reference:</strong> {{ estimate.estimate_number }} | 
+        <strong>Customer:</strong> {{ estimate.customer_name }} | 
+        <strong>Vehicle:</strong> {{ estimate.vehicle_number }}
+    </div>
+    
+    <!-- Original Parts Section -->
+    <div class="card mb-lg">
+        <div class="card-header">
+            ðŸ”© Estimated Parts
+            <span class="text-muted" style="font-weight: normal; font-size: 0.75rem;">
+                Uncheck to remove parts not used
+            </span>
+        </div>
+        <div class="card-body">
+            <div id="originalPartsList">
+                {% for item in items %}
+                <div class="bill-item" data-id="{{ item.id }}">
+                    <label class="checkbox-wrapper">
+                        <input type="checkbox" class="original-part-checkbox" 
+                               data-id="{{ item.id }}"
+                               data-name="{{ item.part_name }}"
+                               data-code="{{ item.part_code }}"
+                               data-qty="{{ item.quantity }}"
+                               data-price="{{ item.unit_price }}"
+                               data-total="{{ item.total_price }}"
+                               checked
+                               onchange="updateOriginalPart(this)">
+                        <div class="bill-item-info">
+                            <div class="bill-item-name">{{ item.part_name }}</div>
+                            <div class="bill-item-meta">
+                                Code: {{ item.part_code or '-' }} | Qty: {{ item.quantity }} Ã— â‚¹{{ "{:,.0f}".format(item.unit_price) }}
+                            </div>
+                        </div>
+                    </label>
+                    <div class="bill-item-price font-mono">â‚¹{{ "{:,.0f}".format(item.total_price) }}</div>
+                </div>
+                {% endfor %}
+            </div>
+            
+            <div class="summary-box mt-lg">
+                <div class="summary-row">
+                    <span class="summary-label">Original Parts Total</span>
+                    <span class="summary-value font-mono" id="originalPartsTotal">â‚¹{{ "{:,.0f}".format(estimate.total_parts_amount) }}</span>
+                </div>
+                <div class="summary-row text-danger">
+                    <span class="summary-label">Less: Removed Parts</span>
+                    <span class="summary-value font-mono negative" id="removedPartsTotal">-â‚¹0</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Original Services Section -->
+    {% if services %}
+    <div class="card mb-lg">
+        <div class="card-header">
+            ðŸ› ï¸ Estimated Services
+            <span class="text-muted" style="font-weight: normal; font-size: 0.75rem;">
+                Uncheck to remove services not performed
+            </span>
+        </div>
+        <div class="card-body">
+            <div id="originalServicesList">
+                {% for svc in services %}
+                <div class="bill-item" data-id="{{ svc.id }}">
+                    <label class="checkbox-wrapper">
+                        <input type="checkbox" class="original-service-checkbox"
+                               data-id="{{ svc.id }}"
+                               data-name="{{ svc.service_name }}"
+                               data-price="{{ svc.price }}"
+                               checked
+                               onchange="updateOriginalService(this)">
+                        <div class="bill-item-info">
+                            <div class="bill-item-name">{{ svc.service_name }}</div>
+                        </div>
+                    </label>
+                    <div class="bill-item-price font-mono">â‚¹{{ "{:,.0f}".format(svc.price) }}</div>
+                </div>
+                {% endfor %}
+            </div>
+            
+            <div class="summary-box mt-lg">
+                <div class="summary-row">
+                    <span class="summary-label">Original Services Total</span>
+                    <span class="summary-value font-mono" id="originalServicesTotal">â‚¹{{ "{:,.0f}".format(estimate.total_service_amount) }}</span>
+                </div>
+                <div class="summary-row text-danger">
+                    <span class="summary-label">Less: Removed Services</span>
+                    <span class="summary-value font-mono negative" id="removedServicesTotal">-â‚¹0</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    
+    <!-- Additional Parts Section -->
+    <div class="card mb-lg">
+        <div class="card-header">
+            âž• Additional Parts
+            <span class="text-muted" style="font-weight: normal; font-size: 0.75rem;">
+                Add parts discovered during repair
+            </span>
+        </div>
+        <div class="card-body">
+            <!-- Add Part Form -->
+            <div class="add-item-form">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Select Part</label>
+                        <select class="form-control" id="additionalPartSelect" onchange="fillPartPrice()">
+                            <option value="">Choose from car parts...</option>
+                            {% for part in variant_parts %}
+                            <option value="{{ part.id }}" 
+                                    data-name="{{ part.part_name }}"
+                                    data-code="{{ part.part_code }}"
+                                    data-price="{{ part.unit_price }}">
+                                {{ part.part_name }} - â‚¹{{ "{:,.0f}".format(part.unit_price) }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Or Enter Custom Part</label>
+                        <input type="text" class="form-control" id="customPartName" placeholder="Part name">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Quantity</label>
+                        <input type="number" class="form-control" id="additionalPartQty" value="1" min="1" max="99">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Unit Price (â‚¹)</label>
+                        <input type="number" class="form-control" id="additionalPartPrice" placeholder="0">
+                    </div>
+                </div>
+                <button type="button" class="btn btn-success btn-sm" onclick="addAdditionalPart()">+ Add Part</button>
+            </div>
+            
+            <!-- Added Parts List -->
+            <div id="additionalPartsList" class="mt-lg"></div>
+            
+            <div class="summary-box mt-lg">
+                <div class="summary-row text-success">
+                    <span class="summary-label">Additional Parts Total</span>
+                    <span class="summary-value font-mono positive" id="additionalPartsTotal">+â‚¹0</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Additional Services Section -->
+    <div class="card mb-lg">
+        <div class="card-header">
+            âž• Additional Services
+            <span class="text-muted" style="font-weight: normal; font-size: 0.75rem;">
+                Add extra labor/service charges
+            </span>
+        </div>
+        <div class="card-body">
+            <!-- Add Service Form -->
+            <div class="add-item-form">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Select Service</label>
+                        <select class="form-control" id="additionalServiceSelect" onchange="fillServicePrice()">
+                            <option value="">Choose from services...</option>
+                            {% for svc in all_services %}
+                            <option value="{{ svc.id }}" 
+                                    data-name="{{ svc.name }}"
+                                    data-price="{{ svc.default_price }}">
+                                {{ svc.name }} - â‚¹{{ "{:,.0f}".format(svc.default_price) }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Or Enter Custom Service</label>
+                        <input type="text" class="form-control" id="customServiceName" placeholder="Service description">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Amount (â‚¹)</label>
+                        <input type="number" class="form-control" id="additionalServicePrice" placeholder="0">
+                    </div>
+                </div>
+                <button type="button" class="btn btn-success btn-sm" onclick="addAdditionalService()">+ Add Service</button>
+            </div>
+            
+            <!-- Added Services List -->
+            <div id="additionalServicesList" class="mt-lg"></div>
+            
+            <div class="summary-box mt-lg">
+                <div class="summary-row text-success">
+                    <span class="summary-label">Additional Services Total</span>
+                    <span class="summary-value font-mono positive" id="additionalServicesTotal">+â‚¹0</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Notes -->
+    <div class="card mb-lg">
+        <div class="card-header">ðŸ“ Bill Notes</div>
+        <div class="card-body">
+            <div class="form-group mb-0">
+                <textarea class="form-control" id="billNotes" rows="3" placeholder="Add any notes for the final bill (optional)"></textarea>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Final Summary & Submit -->
+    <div class="card">
+        <div class="card-header">ðŸ’° Final Bill Summary</div>
+        <div class="card-body">
+            <div class="summary-box">
+                <div class="summary-row">
+                    <span class="summary-label">Original Estimate Total</span>
+                    <span class="summary-value font-mono" id="originalTotal">â‚¹{{ "{:,.0f}".format(estimate.grand_total) }}</span>
+                </div>
+                <div class="summary-row text-danger">
+                    <span class="summary-label">Less: Removed Items</span>
+                    <span class="summary-value font-mono negative" id="totalRemoved">-â‚¹0</span>
+                </div>
+                <div class="summary-row text-success">
+                    <span class="summary-label">Add: Additional Items</span>
+                    <span class="summary-value font-mono positive" id="totalAdditional">+â‚¹0</span>
+                </div>
+                <div class="summary-row total">
+                    <span class="summary-label">FINAL AMOUNT</span>
+                    <span class="summary-value font-mono" style="font-size: 1.5rem; color: var(--success);" id="finalTotal">â‚¹{{ "{:,.0f}".format(estimate.grand_total) }}</span>
+                </div>
+            </div>
+            
+            <div class="mt-lg">
+                <button type="submit" class="btn btn-success btn-lg btn-block" id="submitBtn">
+                    ðŸ§¾ Create Final Bill & Generate PDF
+                </button>
+            </div>
+            
+            <div class="alert alert-warning mt-lg">
+                <strong>Note:</strong> Once created, the final bill cannot be modified.
+            </div>
+        </div>
+    </div>
+</form>
+
+<style>
+    .bill-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: var(--space-md);
+        border: 1px solid var(--neutral-200);
+        border-radius: var(--radius-sm);
+        margin-bottom: var(--space-sm);
+        transition: all 0.2s;
+    }
+    
+    .bill-item.removed {
+        background: var(--neutral-100);
+        opacity: 0.6;
+        text-decoration: line-through;
+    }
+    
+    .bill-item .checkbox-wrapper {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        margin: 0;
+        padding: 0;
+    }
+    
+    .bill-item-info {
+        margin-left: var(--space-md);
+    }
+    
+    .bill-item-name {
+        font-weight: 600;
+        font-size: 0.875rem;
+    }
+    
+    .bill-item-meta {
+        font-size: 0.75rem;
+        color: var(--neutral-500);
+    }
+    
+    .bill-item-price {
+        font-weight: 700;
+        color: var(--primary);
+    }
+    
+    .add-item-form {
+        background: var(--neutral-50);
+        padding: var(--space-lg);
+        border-radius: var(--radius-md);
+        border: 1px dashed var(--neutral-300);
+    }
+    
+    .additional-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: var(--space-md);
+        background: #f0fff4;
+        border: 1px solid #9ae6b4;
+        border-left: 3px solid var(--success);
+        border-radius: var(--radius-sm);
+        margin-bottom: var(--space-sm);
+    }
+    
+    .additional-item-info {
+        flex: 1;
+    }
+    
+    .additional-item-name {
+        font-weight: 600;
+        font-size: 0.875rem;
+    }
+    
+    .additional-item-meta {
+        font-size: 0.75rem;
+        color: var(--neutral-500);
+    }
+    
+    .additional-item-price {
+        font-family: var(--font-display);
+        font-weight: 700;
+        color: var(--success);
+        margin-right: var(--space-md);
+    }
+    
+    .remove-additional-btn {
+        background: none;
+        border: none;
+        color: var(--danger);
+        cursor: pointer;
+        font-size: 1.25rem;
+        padding: var(--space-sm);
+    }
+</style>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // State
+    const estimateId = {{ estimate.id }};
+    const originalPartsAmount = {{ estimate.total_parts_amount }};
+    const originalServicesAmount = {{ estimate.total_service_amount }};
+    
+    let removedParts = [];
+    let removedServices = [];
+    let additionalParts = [];
+    let additionalServices = [];
+    
+    // Update original part (check/uncheck)
+    function updateOriginalPart(checkbox) {
+        const item = checkbox.closest('.bill-item');
+        const partData = {
+            estimate_item_id: parseInt(checkbox.dataset.id),
+            part_name: checkbox.dataset.name,
+            part_code: checkbox.dataset.code,
+            quantity: parseInt(checkbox.dataset.qty),
+            unit_price: parseFloat(checkbox.dataset.price),
+            total_price: parseFloat(checkbox.dataset.total)
+        };
+        
+        if (!checkbox.checked) {
+            // Mark as removed
+            item.classList.add('removed');
+            removedParts.push(partData);
+        } else {
+            // Restore
+            item.classList.remove('removed');
+            const index = removedParts.findIndex(p => p.estimate_item_id === partData.estimate_item_id);
+            if (index > -1) removedParts.splice(index, 1);
+        }
+        
+        updateTotals();
+    }
+    
+    // Update original service (check/uncheck)
+    function updateOriginalService(checkbox) {
+        const item = checkbox.closest('.bill-item');
+        const serviceData = {
+            estimate_service_id: parseInt(checkbox.dataset.id),
+            service_name: checkbox.dataset.name,
+            price: parseFloat(checkbox.dataset.price)
+        };
+        
+        if (!checkbox.checked) {
+            item.classList.add('removed');
+            removedServices.push(serviceData);
+        } else {
+            item.classList.remove('removed');
+            const index = removedServices.findIndex(s => s.estimate_service_id === serviceData.estimate_service_id);
+            if (index > -1) removedServices.splice(index, 1);
+        }
+        
+        updateTotals();
+    }
+    
+    // Fill part price from dropdown
+    function fillPartPrice() {
+        const select = document.getElementById('additionalPartSelect');
+        const option = select.options[select.selectedIndex];
+        
+        if (option.value) {
+            document.getElementById('customPartName').value = option.dataset.name;
+            document.getElementById('additionalPartPrice').value = option.dataset.price;
+        }
+    }
+    
+    // Fill service price from dropdown
+    function fillServicePrice() {
+        const select = document.getElementById('additionalServiceSelect');
+        const option = select.options[select.selectedIndex];
+        
+        if (option.value) {
+            document.getElementById('customServiceName').value = option.dataset.name;
+            document.getElementById('additionalServicePrice').value = option.dataset.price;
+        }
+    }
+    
+    // Add additional part
+    function addAdditionalPart() {
+        const select = document.getElementById('additionalPartSelect');
+        const customName = document.getElementById('customPartName').value.trim();
+        const qty = parseInt(document.getElementById('additionalPartQty').value) || 1;
+        const price = parseFloat(document.getElementById('additionalPartPrice').value) || 0;
+        
+        let partName = '';
+        let partCode = '';
+        
+        if (select.value) {
+            const option = select.options[select.selectedIndex];
+            partName = option.dataset.name;
+            partCode = option.dataset.code || '';
+        } else if (customName) {
+            partName = customName;
+        } else {
+            showToast('Please select or enter a part name', 'error');
+            return;
+        }
+        
+        if (price <= 0) {
+            showToast('Please enter a valid price', 'error');
+            return;
+        }
+        
+        additionalParts.push({
+            part_name: partName,
+            part_code: partCode,
+            quantity: qty,
+            unit_price: price,
+            total_price: qty * price
+        });
+        
+        renderAdditionalParts();
+        updateTotals();
+        
+        // Reset form
+        select.value = '';
+        document.getElementById('customPartName').value = '';
+        document.getElementById('additionalPartQty').value = '1';
+        document.getElementById('additionalPartPrice').value = '';
+    }
+    
+    // Add additional service
+    function addAdditionalService() {
+        const select = document.getElementById('additionalServiceSelect');
+        const customName = document.getElementById('customServiceName').value.trim();
+        const price = parseFloat(document.getElementById('additionalServicePrice').value) || 0;
+        
+        let serviceName = '';
+        
+        if (select.value) {
+            const option = select.options[select.selectedIndex];
+            serviceName = option.dataset.name;
+        } else if (customName) {
+            serviceName = customName;
+        } else {
+            showToast('Please select or enter a service name', 'error');
+            return;
+        }
+        
+        if (price <= 0) {
+            showToast('Please enter a valid price', 'error');
+            return;
+        }
+        
+        additionalServices.push({
+            service_name: serviceName,
+            price: price
+        });
+        
+        renderAdditionalServices();
+        updateTotals();
+        
+        // Reset form
+        select.value = '';
+        document.getElementById('customServiceName').value = '';
+        document.getElementById('additionalServicePrice').value = '';
+    }
+    
+    // Render additional parts list
+    function renderAdditionalParts() {
+        const container = document.getElementById('additionalPartsList');
+        
+        if (additionalParts.length === 0) {
+            container.innerHTML = '';
+            return;
+        }
+        
+        container.innerHTML = additionalParts.map((part, index) => `
+            <div class="additional-item">
+                <div class="additional-item-info">
+                    <div class="additional-item-name">${part.part_name}</div>
+                    <div class="additional-item-meta">Qty: ${part.quantity} Ã— â‚¹${part.unit_price.toLocaleString('en-IN')}</div>
+                </div>
+                <div class="additional-item-price">+â‚¹${part.total_price.toLocaleString('en-IN')}</div>
+                <button type="button" class="remove-additional-btn" onclick="removeAdditionalPart(${index})">âœ•</button>
+            </div>
+        `).join('');
+    }
+    
+    // Render additional services list
+    function renderAdditionalServices() {
+        const container = document.getElementById('additionalServicesList');
+        
+        if (additionalServices.length === 0) {
+            container.innerHTML = '';
+            return;
+        }
+        
+        container.innerHTML = additionalServices.map((service, index) => `
+            <div class="additional-item">
+                <div class="additional-item-info">
+                    <div class="additional-item-name">${service.service_name}</div>
+                </div>
+                <div class="additional-item-price">+â‚¹${service.price.toLocaleString('en-IN')}</div>
+                <button type="button" class="remove-additional-btn" onclick="removeAdditionalService(${index})">âœ•</button>
+            </div>
+        `).join('');
+    }
+    
+    // Remove additional part
+    function removeAdditionalPart(index) {
+        additionalParts.splice(index, 1);
+        renderAdditionalParts();
+        updateTotals();
+    }
+    
+    // Remove additional service
+    function removeAdditionalService(index) {
+        additionalServices.splice(index, 1);
+        renderAdditionalServices();
+        updateTotals();
+    }
+    
+    // Update all totals
+    function updateTotals() {
+        const removedPartsTotal = removedParts.reduce((sum, p) => sum + p.total_price, 0);
+        const removedServicesTotal = removedServices.reduce((sum, s) => sum + s.price, 0);
+        const additionalPartsTotal = additionalParts.reduce((sum, p) => sum + p.total_price, 0);
+        const additionalServicesTotal = additionalServices.reduce((sum, s) => sum + s.price, 0);
+        
+        const totalRemoved = removedPartsTotal + removedServicesTotal;
+        const totalAdditional = additionalPartsTotal + additionalServicesTotal;
+        const originalTotal = originalPartsAmount + originalServicesAmount;
+        const finalTotal = originalTotal - totalRemoved + totalAdditional;
+        
+        // Update display
+        document.getElementById('removedPartsTotal').textContent = `-â‚¹${removedPartsTotal.toLocaleString('en-IN')}`;
+        document.getElementById('removedServicesTotal').textContent = `-â‚¹${removedServicesTotal.toLocaleString('en-IN')}`;
+        document.getElementById('additionalPartsTotal').textContent = `+â‚¹${additionalPartsTotal.toLocaleString('en-IN')}`;
+        document.getElementById('additionalServicesTotal').textContent = `+â‚¹${additionalServicesTotal.toLocaleString('en-IN')}`;
+        
+        document.getElementById('totalRemoved').textContent = `-â‚¹${totalRemoved.toLocaleString('en-IN')}`;
+        document.getElementById('totalAdditional').textContent = `+â‚¹${totalAdditional.toLocaleString('en-IN')}`;
+        document.getElementById('finalTotal').textContent = `â‚¹${finalTotal.toLocaleString('en-IN')}`;
+    }
+    
+    // Submit bill
+    async function submitBill(event) {
+        event.preventDefault();
+        
+        const submitBtn = document.getElementById('submitBtn');
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Creating Bill...';
+        
+        // Gather all original items with their removed status
+        const originalItems = [];
+        document.querySelectorAll('.original-part-checkbox').forEach(checkbox => {
+            originalItems.push({
+                estimate_item_id: parseInt(checkbox.dataset.id),
+                part_name: checkbox.dataset.name,
+                part_code: checkbox.dataset.code,
+                quantity: parseInt(checkbox.dataset.qty),
+                unit_price: parseFloat(checkbox.dataset.price),
+                total_price: parseFloat(checkbox.dataset.total),
+                is_removed: !checkbox.checked
+            });
+        });
+        
+        const originalServiceItems = [];
+        document.querySelectorAll('.original-service-checkbox').forEach(checkbox => {
+            originalServiceItems.push({
+                estimate_service_id: parseInt(checkbox.dataset.id),
+                service_name: checkbox.dataset.name,
+                price: parseFloat(checkbox.dataset.price),
+                is_removed: !checkbox.checked
+            });
+        });
+        
+        // Calculate totals
+        const removedPartsTotal = removedParts.reduce((sum, p) => sum + p.total_price, 0);
+        const removedServicesTotal = removedServices.reduce((sum, s) => sum + s.price, 0);
+        const additionalPartsTotal = additionalParts.reduce((sum, p) => sum + p.total_price, 0);
+        const additionalServicesTotal = additionalServices.reduce((sum, s) => sum + s.price, 0);
+        
+        const data = {
+            estimate_id: estimateId,
+            original_parts_total: originalPartsAmount,
+            original_service_total: originalServicesAmount,
+            removed_parts_total: removedPartsTotal,
+            removed_service_total: removedServicesTotal,
+            additional_parts_total: additionalPartsTotal,
+            additional_service_total: additionalServicesTotal,
+            original_items: originalItems,
+            additional_items: additionalParts,
+            original_services: originalServiceItems,
+            additional_services: additionalServices,
+            notes: document.getElementById('billNotes').value
+        };
+        
+        try {
+            const response = await fetch('/api/bill', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(data)
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                showToast('Bill created successfully!', 'success');
+                window.location.href = `/bill/${result.bill_id}`;
+            } else {
+                throw new Error(result.error || 'Failed to create bill');
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            showToast(error.message, 'error');
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'ðŸ§¾ Create Final Bill & Generate PDF';
+        }
+        
+        return false;
+    }
+</script>
+{% endblock %}

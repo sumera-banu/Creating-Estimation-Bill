@@ -1,0 +1,477 @@
+{% extends "base.html" %}
+
+{% block title %}Bill {{ bill.bill_number }} - AutoFix{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">Final Bill</h1>
+    <p class="page-subtitle">{{ bill.bill_number }}</p>
+</div>
+
+<!-- Action Buttons -->
+<div class="btn-group mb-lg no-print">
+    <a href="/bill/{{ bill.id }}/edit" class="btn btn-accent">âœï¸ Edit Bill</a>
+    <a href="/bill/{{ bill.id }}/pdf" class="btn btn-primary">ðŸ“„ Download PDF</a>
+    <a href="/estimate/{{ estimate.id }}" class="btn btn-outline">ðŸ“‹ View Original Estimate</a>
+    <a href="/bills" class="btn btn-outline">â† Back to List</a>
+</div>
+
+<!-- Reference Info -->
+<div class="alert alert-info mb-lg">
+    <strong>ðŸ“‹ Based on Estimate:</strong> 
+    <a href="/estimate/{{ estimate.id }}"><strong>{{ estimate.estimate_number }}</strong></a>
+    ({{ estimate.created_at[:10] }})
+</div>
+
+<!-- Bill Info -->
+<div class="card mb-lg">
+    <div class="card-header">ðŸ§¾ Bill Information</div>
+    <div class="card-body">
+        <div class="info-grid">
+            <div class="info-item">
+                <div class="info-label">Bill Number</div>
+                <div class="info-value font-mono">{{ bill.bill_number }}</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">Date</div>
+                <div class="info-value">{{ bill.created_at[:10] }}</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">Customer Name</div>
+                <div class="info-value">{{ estimate.customer_name }}</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">Phone</div>
+                <div class="info-value">{{ estimate.customer_phone or '-' }}</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">Vehicle Number</div>
+                <div class="info-value font-mono">{{ estimate.vehicle_number }}</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">Car</div>
+                <div class="info-value">{{ estimate.company_name }} {{ estimate.model_name }} {{ estimate.variant_name }}</div>
+            </div>
+        </div>
+        {% if estimate.customer_address %}
+        <div class="info-item mt-lg">
+            <div class="info-label">Address</div>
+            <div class="info-value">{{ estimate.customer_address }}</div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Parts Section -->
+<div class="card mb-lg">
+    <div class="card-header">ðŸ”© Parts</div>
+    <div class="card-body">
+        <!-- Original Parts (Kept) -->
+        {% set kept_parts = items|selectattr('item_type', 'equalto', 'original')|rejectattr('is_removed')|list %}
+        {% if kept_parts %}
+        <h4 class="section-subtitle">Original Parts (from Estimate)</h4>
+        <div class="table-wrapper table-desktop">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Part Name</th>
+                        <th>Code</th>
+                        <th class="text-right">Qty</th>
+                        <th class="text-right">Unit Price</th>
+                        <th class="text-right">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in kept_parts %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>{{ item.part_name }}</td>
+                        <td class="font-mono text-muted">{{ item.part_code or '-' }}</td>
+                        <td class="text-right">{{ item.quantity }}</td>
+                        <td class="text-right font-mono">â‚¹{{ "{:,.0f}".format(item.unit_price) }}</td>
+                        <td class="text-right font-mono font-bold">â‚¹{{ "{:,.0f}".format(item.total_price) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="table-mobile">
+            {% for item in kept_parts %}
+            <div class="item-card">
+                <div class="item-card-header">
+                    <div class="item-card-title">{{ item.part_name }}</div>
+                    <div class="item-card-price">â‚¹{{ "{:,.0f}".format(item.total_price) }}</div>
+                </div>
+                <div class="item-card-meta">
+                    <span>Code: {{ item.part_code or '-' }}</span>
+                    <span>Qty: {{ item.quantity }} Ã— â‚¹{{ "{:,.0f}".format(item.unit_price) }}</span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        
+        <!-- Removed Parts -->
+        {% set removed_parts = items|selectattr('item_type', 'equalto', 'original')|selectattr('is_removed')|list %}
+        {% if removed_parts %}
+        <h4 class="section-subtitle text-danger mt-lg">âŒ Removed Parts (from Estimate)</h4>
+        <div class="table-wrapper table-desktop">
+            <table class="table table-removed">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Part Name</th>
+                        <th>Code</th>
+                        <th class="text-right">Qty</th>
+                        <th class="text-right">Unit Price</th>
+                        <th class="text-right">Deducted</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in removed_parts %}
+                    <tr class="row-removed">
+                        <td>{{ loop.index }}</td>
+                        <td>{{ item.part_name }}</td>
+                        <td class="font-mono text-muted">{{ item.part_code or '-' }}</td>
+                        <td class="text-right">{{ item.quantity }}</td>
+                        <td class="text-right font-mono">â‚¹{{ "{:,.0f}".format(item.unit_price) }}</td>
+                        <td class="text-right font-mono font-bold text-danger">-â‚¹{{ "{:,.0f}".format(item.total_price) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="table-mobile">
+            {% for item in removed_parts %}
+            <div class="item-card item-card-removed">
+                <div class="item-card-header">
+                    <div class="item-card-title">{{ item.part_name }}</div>
+                    <div class="item-card-price text-danger">-â‚¹{{ "{:,.0f}".format(item.total_price) }}</div>
+                </div>
+                <div class="item-card-meta">
+                    <span>Code: {{ item.part_code or '-' }}</span>
+                    <span>Qty: {{ item.quantity }} Ã— â‚¹{{ "{:,.0f}".format(item.unit_price) }}</span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        
+        <!-- Additional Parts -->
+        {% set additional_parts = items|selectattr('item_type', 'equalto', 'additional')|list %}
+        {% if additional_parts %}
+        <h4 class="section-subtitle text-success mt-lg">âž• Additional Parts</h4>
+        <div class="table-wrapper table-desktop">
+            <table class="table table-additional">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Part Name</th>
+                        <th>Code</th>
+                        <th class="text-right">Qty</th>
+                        <th class="text-right">Unit Price</th>
+                        <th class="text-right">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in additional_parts %}
+                    <tr class="row-additional">
+                        <td>{{ loop.index }}</td>
+                        <td>{{ item.part_name }}</td>
+                        <td class="font-mono text-muted">{{ item.part_code or '-' }}</td>
+                        <td class="text-right">{{ item.quantity }}</td>
+                        <td class="text-right font-mono">â‚¹{{ "{:,.0f}".format(item.unit_price) }}</td>
+                        <td class="text-right font-mono font-bold text-success">+â‚¹{{ "{:,.0f}".format(item.total_price) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="table-mobile">
+            {% for item in additional_parts %}
+            <div class="item-card item-card-additional">
+                <div class="item-card-header">
+                    <div class="item-card-title">{{ item.part_name }}</div>
+                    <div class="item-card-price text-success">+â‚¹{{ "{:,.0f}".format(item.total_price) }}</div>
+                </div>
+                <div class="item-card-meta">
+                    <span>Code: {{ item.part_code or '-' }}</span>
+                    <span>Qty: {{ item.quantity }} Ã— â‚¹{{ "{:,.0f}".format(item.unit_price) }}</span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        
+        <!-- Parts Summary -->
+        <div class="summary-box mt-lg">
+            <div class="summary-row">
+                <span class="summary-label">Original Parts Total</span>
+                <span class="summary-value font-mono">â‚¹{{ "{:,.0f}".format(bill.original_parts_total) }}</span>
+            </div>
+            {% if bill.removed_parts_total > 0 %}
+            <div class="summary-row text-danger">
+                <span class="summary-label">Less: Removed Parts</span>
+                <span class="summary-value font-mono">-â‚¹{{ "{:,.0f}".format(bill.removed_parts_total) }}</span>
+            </div>
+            {% endif %}
+            {% if bill.additional_parts_total > 0 %}
+            <div class="summary-row text-success">
+                <span class="summary-label">Plus: Additional Parts</span>
+                <span class="summary-value font-mono">+â‚¹{{ "{:,.0f}".format(bill.additional_parts_total) }}</span>
+            </div>
+            {% endif %}
+            <div class="summary-row total">
+                <span class="summary-label">Final Parts Total</span>
+                <span class="summary-value font-mono">â‚¹{{ "{:,.0f}".format(bill.original_parts_total - bill.removed_parts_total + bill.additional_parts_total) }}</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Services Section -->
+<div class="card mb-lg">
+    <div class="card-header">ðŸ› ï¸ Service Charges</div>
+    <div class="card-body">
+        <!-- Original Services (Kept) -->
+        {% set kept_services = services|selectattr('item_type', 'equalto', 'original')|rejectattr('is_removed')|list %}
+        {% if kept_services %}
+        <h4 class="section-subtitle">Original Services (from Estimate)</h4>
+        <div class="table-wrapper table-desktop">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Service Description</th>
+                        <th class="text-right">Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for svc in kept_services %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>{{ svc.service_name }}</td>
+                        <td class="text-right font-mono font-bold">â‚¹{{ "{:,.0f}".format(svc.price) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="table-mobile">
+            {% for svc in kept_services %}
+            <div class="item-card">
+                <div class="item-card-header">
+                    <div class="item-card-title">{{ svc.service_name }}</div>
+                    <div class="item-card-price">â‚¹{{ "{:,.0f}".format(svc.price) }}</div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        
+        <!-- Removed Services -->
+        {% set removed_services = services|selectattr('item_type', 'equalto', 'original')|selectattr('is_removed')|list %}
+        {% if removed_services %}
+        <h4 class="section-subtitle text-danger mt-lg">âŒ Removed Services (from Estimate)</h4>
+        <div class="table-wrapper table-desktop">
+            <table class="table table-removed">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Service Description</th>
+                        <th class="text-right">Deducted</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for svc in removed_services %}
+                    <tr class="row-removed">
+                        <td>{{ loop.index }}</td>
+                        <td>{{ svc.service_name }}</td>
+                        <td class="text-right font-mono font-bold text-danger">-â‚¹{{ "{:,.0f}".format(svc.price) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="table-mobile">
+            {% for svc in removed_services %}
+            <div class="item-card item-card-removed">
+                <div class="item-card-header">
+                    <div class="item-card-title">{{ svc.service_name }}</div>
+                    <div class="item-card-price text-danger">-â‚¹{{ "{:,.0f}".format(svc.price) }}</div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        
+        <!-- Additional Services -->
+        {% set additional_services = services|selectattr('item_type', 'equalto', 'additional')|list %}
+        {% if additional_services %}
+        <h4 class="section-subtitle text-success mt-lg">âž• Additional Services</h4>
+        <div class="table-wrapper table-desktop">
+            <table class="table table-additional">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Service Description</th>
+                        <th class="text-right">Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for svc in additional_services %}
+                    <tr class="row-additional">
+                        <td>{{ loop.index }}</td>
+                        <td>{{ svc.service_name }}</td>
+                        <td class="text-right font-mono font-bold text-success">+â‚¹{{ "{:,.0f}".format(svc.price) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="table-mobile">
+            {% for svc in additional_services %}
+            <div class="item-card item-card-additional">
+                <div class="item-card-header">
+                    <div class="item-card-title">{{ svc.service_name }}</div>
+                    <div class="item-card-price text-success">+â‚¹{{ "{:,.0f}".format(svc.price) }}</div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        
+        <!-- Services Summary -->
+        <div class="summary-box mt-lg">
+            <div class="summary-row">
+                <span class="summary-label">Original Services Total</span>
+                <span class="summary-value font-mono">â‚¹{{ "{:,.0f}".format(bill.original_service_total) }}</span>
+            </div>
+            {% if bill.removed_service_total > 0 %}
+            <div class="summary-row text-danger">
+                <span class="summary-label">Less: Removed Services</span>
+                <span class="summary-value font-mono">-â‚¹{{ "{:,.0f}".format(bill.removed_service_total) }}</span>
+            </div>
+            {% endif %}
+            {% if bill.additional_service_total > 0 %}
+            <div class="summary-row text-success">
+                <span class="summary-label">Plus: Additional Services</span>
+                <span class="summary-value font-mono">+â‚¹{{ "{:,.0f}".format(bill.additional_service_total) }}</span>
+            </div>
+            {% endif %}
+            <div class="summary-row total">
+                <span class="summary-label">Final Services Total</span>
+                <span class="summary-value font-mono">â‚¹{{ "{:,.0f}".format(bill.original_service_total - bill.removed_service_total + bill.additional_service_total) }}</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Final Summary -->
+<div class="card mb-lg">
+    <div class="card-header">ðŸ’° Final Bill Summary</div>
+    <div class="card-body">
+        {% set original_total = bill.original_parts_total + bill.original_service_total %}
+        {% set removed_total = bill.removed_parts_total + bill.removed_service_total %}
+        {% set additional_total = bill.additional_parts_total + bill.additional_service_total %}
+        <div class="summary-box">
+            <div class="summary-row">
+                <span class="summary-label">Original Estimate Total</span>
+                <span class="summary-value font-mono">â‚¹{{ "{:,.0f}".format(original_total) }}</span>
+            </div>
+            {% if removed_total > 0 %}
+            <div class="summary-row text-danger">
+                <span class="summary-label">Less: Total Removed Items</span>
+                <span class="summary-value font-mono">-â‚¹{{ "{:,.0f}".format(removed_total) }}</span>
+            </div>
+            {% endif %}
+            {% if additional_total > 0 %}
+            <div class="summary-row text-success">
+                <span class="summary-label">Plus: Total Additional Items</span>
+                <span class="summary-value font-mono">+â‚¹{{ "{:,.0f}".format(additional_total) }}</span>
+            </div>
+            {% endif %}
+            <div class="summary-row total">
+                <span class="summary-label">FINAL BILL AMOUNT</span>
+                <span class="summary-value font-mono" style="font-size: 1.75rem; color: var(--success);">â‚¹{{ "{:,.0f}".format(bill.final_total) }}</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Notes -->
+{% if bill.notes %}
+<div class="card mb-lg">
+    <div class="card-header">ðŸ“ Notes</div>
+    <div class="card-body">
+        <p>{{ bill.notes }}</p>
+    </div>
+</div>
+{% endif %}
+
+<style>
+    .info-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: var(--space-lg);
+    }
+    
+    .info-item {
+        padding: var(--space-md);
+        background: var(--neutral-50);
+        border-radius: var(--radius-sm);
+    }
+    
+    .info-label {
+        font-size: 0.75rem;
+        color: var(--neutral-500);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: var(--space-xs);
+    }
+    
+    .info-value {
+        font-weight: 600;
+        font-size: 1rem;
+    }
+    
+    .section-subtitle {
+        font-size: 0.875rem;
+        font-weight: 600;
+        margin-bottom: var(--space-md);
+        padding-bottom: var(--space-sm);
+        border-bottom: 1px solid var(--neutral-200);
+    }
+    
+    .row-removed {
+        background: #fef2f2;
+        text-decoration: line-through;
+        opacity: 0.8;
+    }
+    
+    .row-additional {
+        background: #f0fff4;
+    }
+    
+    .item-card-removed {
+        background: #fef2f2;
+        border-left: 3px solid var(--danger);
+        text-decoration: line-through;
+        opacity: 0.8;
+    }
+    
+    .item-card-additional {
+        background: #f0fff4;
+        border-left: 3px solid var(--success);
+    }
+    
+    .table-removed tbody tr {
+        background: #fef2f2;
+    }
+    
+    .table-additional tbody tr {
+        background: #f0fff4;
+    }
+</style>
+{% endblock %}

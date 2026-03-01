@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}All Bills - AutoFix{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">All Bills</h1>
+    <p class="page-subtitle">View final bills and invoices</p>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        ðŸ§¾ Bills List
+    </div>
+    <div class="card-body">
+        {% if bills %}
+        <!-- Desktop Table -->
+        <div class="table-wrapper table-desktop">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Bill #</th>
+                        <th>Date</th>
+                        <th>Estimate #</th>
+                        <th>Customer</th>
+                        <th>Vehicle</th>
+                        <th>Original</th>
+                        <th>Adjustments</th>
+                        <th>Final Amount</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for bill in bills %}
+                    <tr>
+                        <td>
+                            <span class="font-mono font-bold">{{ bill.bill_number }}</span>
+                        </td>
+                        <td>{{ bill.created_at[:10] }}</td>
+                        <td>
+                            <a href="/estimate/{{ bill.estimate_id }}" class="font-mono text-muted">
+                                {{ bill.estimate_number }}
+                            </a>
+                        </td>
+                        <td>{{ bill.customer_name }}</td>
+                        <td>
+                            <span class="font-mono">{{ bill.vehicle_number }}</span>
+                        </td>
+                        <td class="font-mono">â‚¹{{ "{:,.0f}".format(bill.original_parts_total + bill.original_service_total) }}</td>
+                        <td>
+                            {% set removed_total = bill.removed_parts_total + bill.removed_service_total %}
+                            {% set additional_total = bill.additional_parts_total + bill.additional_service_total %}
+                            {% set net_adjustment = additional_total - removed_total %}
+                            {% if net_adjustment > 0 %}
+                            <span class="text-success font-mono">+â‚¹{{ "{:,.0f}".format(net_adjustment) }}</span>
+                            {% elif net_adjustment < 0 %}
+                            <span class="text-danger font-mono">-â‚¹{{ "{:,.0f}".format(net_adjustment|abs) }}</span>
+                            {% else %}
+                            <span class="text-muted font-mono">â‚¹0</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="font-mono font-bold" style="color: var(--success);">â‚¹{{ "{:,.0f}".format(bill.final_total) }}</span>
+                        </td>
+                        <td>
+                            <div class="btn-group">
+                                <a href="/bill/{{ bill.id }}" class="btn btn-sm btn-outline">View</a>
+                                <a href="/bill/{{ bill.id }}/edit" class="btn btn-sm btn-accent">Edit</a>
+                                <a href="/bill/{{ bill.id }}/pdf" class="btn btn-sm btn-primary">ðŸ“„ PDF</a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Mobile Cards -->
+        <div class="table-mobile">
+            {% for bill in bills %}
+            <div class="item-card">
+                <div class="item-card-header">
+                    <div>
+                        <div class="item-card-title font-mono">{{ bill.bill_number }}</div>
+                        <div class="text-muted" style="font-size: 0.75rem;">{{ bill.created_at[:10] }}</div>
+                    </div>
+                    <div class="item-card-price" style="color: var(--success);">â‚¹{{ "{:,.0f}".format(bill.final_total) }}</div>
+                </div>
+                <div class="item-card-meta mb-md">
+                    <span>ðŸ‘¤ {{ bill.customer_name }}</span>
+                    <span>ðŸš— {{ bill.vehicle_number }}</span>
+                </div>
+                <div class="item-card-meta mb-md">
+                    <span>From: {{ bill.estimate_number }}</span>
+                    {% set removed_total = bill.removed_parts_total + bill.removed_service_total %}
+                    {% set additional_total = bill.additional_parts_total + bill.additional_service_total %}
+                    {% set net_adjustment = additional_total - removed_total %}
+                    {% if net_adjustment != 0 %}
+                    <span class="{{ 'text-success' if net_adjustment > 0 else 'text-danger' }}">
+                        {{ '+' if net_adjustment > 0 else '' }}â‚¹{{ "{:,.0f}".format(net_adjustment) }}
+                    </span>
+                    {% endif %}
+                </div>
+                <div class="btn-group">
+                    <a href="/bill/{{ bill.id }}" class="btn btn-sm btn-outline">View</a>
+                    <a href="/bill/{{ bill.id }}/edit" class="btn btn-sm btn-accent">Edit</a>
+                    <a href="/bill/{{ bill.id }}/pdf" class="btn btn-sm btn-primary">ðŸ“„ PDF</a>
+                    <a href="/estimate/{{ bill.estimate_id }}" class="btn btn-sm btn-outline">View Estimate</a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon">ðŸ§¾</div>
+            <p>No bills created yet</p>
+            <p class="text-muted">Create a bill from an existing estimate</p>
+            <a href="/estimates" class="btn btn-primary mt-lg">View Estimates</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

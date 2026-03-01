@@ -1,0 +1,294 @@
+{% extends "base.html" %}
+
+{% block title %}Estimate {{ estimate.estimate_number }} - Falak Auto Works{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">ðŸ“„ Estimate Details</h1>
+    <p class="page-subtitle">{{ estimate.estimate_number }}</p>
+</div>
+
+<!-- Action Buttons -->
+<div class="btn-group mb-lg">
+    <a href="/estimate/{{ estimate.id }}/pdf" class="btn btn-primary btn-lg">ðŸ“„ Download PDF</a>
+    <a href="/estimate/{{ estimate.id }}/edit" class="btn btn-accent btn-lg">âœï¸ Edit</a>
+    <button type="button" class="btn btn-whatsapp btn-lg" onclick="shareWhatsAppPDF()">ðŸ“± Share PDF</button>
+    <a href="/estimate/{{ estimate.id }}/create-bill" class="btn btn-success btn-lg">ðŸ§¾ Create Final Bill</a>
+    <a href="/estimates" class="btn btn-outline btn-lg">â¬…ï¸ Back</a>
+</div>
+
+<!-- Customer & Vehicle Info -->
+<div class="card mb-lg">
+    <div class="card-header">ðŸ‘¤ Customer & Vehicle</div>
+    <div class="card-body">
+        <div class="info-grid">
+            <div class="info-item">
+                <div class="info-label">Estimate Number</div>
+                <div class="info-value font-mono" style="color: var(--primary);">{{ estimate.estimate_number }}</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">Date</div>
+                <div class="info-value">{{ estimate.created_at[:10] }}</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">Customer Name</div>
+                <div class="info-value">{{ estimate.customer_name }}</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">Phone</div>
+                <div class="info-value">{{ estimate.customer_phone or '-' }}</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">Vehicle Number</div>
+                <div class="info-value font-mono font-bold">{{ estimate.vehicle_number }}</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">Car</div>
+                <div class="info-value">{{ estimate.company_name }} {{ estimate.model_name }} {{ estimate.variant_name }}</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">Fuel Type</div>
+                <div class="info-value">{{ estimate.fuel_type }}</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">Odometer</div>
+                <div class="info-value">{{ estimate.odometer_reading }} km</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">Manufacturing Year</div>
+                <div class="info-value">{{ estimate.manufacturing_year or '-' }}</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">Fuel Level</div>
+                <div class="info-value">{{ estimate.fuel_level }}</div>
+            </div>
+        </div>
+        {% if estimate.customer_address %}
+        <div class="info-item mt-lg">
+            <div class="info-label">Address</div>
+            <div class="info-value">{{ estimate.customer_address }}</div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Parts List -->
+{% if items %}
+<div class="card mb-lg">
+    <div class="card-header">ðŸ”© Parts ({{ items|length }} items)</div>
+    <div class="card-body">
+        <!-- Desktop Table -->
+        <div class="table-wrapper table-desktop">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Part Name</th>
+                        <th class="text-right">Qty</th>
+                        <th class="text-right">Price</th>
+                        <th class="text-right">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in items %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>{{ item.part_name }}</td>
+                        <td class="text-right">{{ item.quantity }}</td>
+                        <td class="text-right font-mono">â‚¹{{ "{:,.0f}".format(item.unit_price) }}</td>
+                        <td class="text-right font-mono font-bold">â‚¹{{ "{:,.0f}".format(item.total_price) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td colspan="4" class="text-right"><strong>Parts Total:</strong></td>
+                        <td class="text-right font-mono font-bold" style="color: var(--primary);">â‚¹{{ "{:,.0f}".format(estimate.total_parts_amount) }}</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+        
+        <!-- Mobile Cards -->
+        <div class="table-mobile">
+            {% for item in items %}
+            <div class="item-card">
+                <div class="item-card-header">
+                    <div class="item-card-title">{{ item.part_name }}</div>
+                    <div class="item-card-price">â‚¹{{ "{:,.0f}".format(item.total_price) }}</div>
+                </div>
+                <div class="item-card-meta">
+                    <span>Qty: {{ item.quantity }}</span>
+                    <span>@ â‚¹{{ "{:,.0f}".format(item.unit_price) }}</span>
+                </div>
+            </div>
+            {% endfor %}
+            
+            <div class="summary-box mt-lg">
+                <div class="summary-row total">
+                    <span>Parts Total</span>
+                    <span class="font-mono">â‚¹{{ "{:,.0f}".format(estimate.total_parts_amount) }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Services List -->
+{% if services %}
+<div class="card mb-lg">
+    <div class="card-header">ðŸ› ï¸ Services ({{ services|length }} items)</div>
+    <div class="card-body">
+        <!-- Desktop Table -->
+        <div class="table-wrapper table-desktop">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Service</th>
+                        <th class="text-right">Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for svc in services %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>{{ svc.service_name }}</td>
+                        <td class="text-right font-mono font-bold">â‚¹{{ "{:,.0f}".format(svc.price) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td colspan="2" class="text-right"><strong>Services Total:</strong></td>
+                        <td class="text-right font-mono font-bold" style="color: var(--primary);">â‚¹{{ "{:,.0f}".format(estimate.total_service_amount) }}</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+        
+        <!-- Mobile Cards -->
+        <div class="table-mobile">
+            {% for svc in services %}
+            <div class="item-card">
+                <div class="item-card-header">
+                    <div class="item-card-title">{{ svc.service_name }}</div>
+                    <div class="item-card-price">â‚¹{{ "{:,.0f}".format(svc.price) }}</div>
+                </div>
+            </div>
+            {% endfor %}
+            
+            <div class="summary-box mt-lg">
+                <div class="summary-row total">
+                    <span>Services Total</span>
+                    <span class="font-mono">â‚¹{{ "{:,.0f}".format(estimate.total_service_amount) }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Grand Total -->
+<div class="card mb-lg">
+    <div class="card-header">ðŸ’° Estimate Summary</div>
+    <div class="card-body">
+        <div class="summary-box">
+            <div class="summary-row">
+                <span class="summary-label">Parts Total</span>
+                <span class="summary-value font-mono">â‚¹{{ "{:,.0f}".format(estimate.total_parts_amount) }}</span>
+            </div>
+            <div class="summary-row">
+                <span class="summary-label">Services Total</span>
+                <span class="summary-value font-mono">â‚¹{{ "{:,.0f}".format(estimate.total_service_amount) }}</span>
+            </div>
+            <div class="summary-row total">
+                <span class="summary-label">GRAND TOTAL</span>
+                <span class="summary-value font-mono" style="font-size: 2rem; color: var(--success);">â‚¹{{ "{:,.0f}".format(estimate.grand_total) }}</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Button -->
+<div class="text-center mt-xl">
+    <button type="button" class="btn btn-outline" style="color: var(--danger); border-color: var(--danger);" onclick="deleteEstimate()">
+        ðŸ—‘ï¸ Delete This Estimate
+    </button>
+</div>
+
+<style>
+    .info-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: var(--space-md);
+    }
+    
+    .info-item {
+        padding: var(--space-md);
+        background: var(--gray-50);
+        border-radius: var(--radius-md);
+    }
+    
+    .info-label {
+        font-size: 0.75rem;
+        color: var(--gray-500);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: var(--space-xs);
+    }
+    
+    .info-value {
+        font-weight: 600;
+        font-size: 1rem;
+        color: var(--gray-800);
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function shareWhatsAppPDF() {
+        const phone = '{{ estimate.customer_phone }}'.replace(/\D/g, '');
+        const estimateNum = '{{ estimate.estimate_number }}';
+        const total = '{{ "{:,.0f}".format(estimate.grand_total) }}';
+        const pdfUrl = window.location.origin + '/estimate/{{ estimate.id }}/pdf';
+        const message = encodeURIComponent(`Hello! Your vehicle repair estimate (${estimateNum}) is ready.\n\nTotal: â‚¹${total}\n\nDownload PDF: ${pdfUrl}\n\nThank you for choosing Falak Auto Works!`);
+        
+        let whatsappUrl;
+        if (phone.length === 10) {
+            whatsappUrl = `https://wa.me/91${phone}?text=${message}`;
+        } else if (phone.length > 0) {
+            whatsappUrl = `https://wa.me/${phone}?text=${message}`;
+        } else {
+            whatsappUrl = `https://wa.me/?text=${message}`;
+        }
+        
+        window.open(whatsappUrl, '_blank');
+    }
+    
+    async function deleteEstimate() {
+        if (!confirm('Are you sure you want to delete this estimate? This cannot be undone.')) {
+            return;
+        }
+        
+        try {
+            const response = await fetch('/api/estimate/{{ estimate.id }}/delete', {
+                method: 'DELETE'
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                showToast('Estimate deleted successfully', 'success');
+                window.location.href = '/estimates';
+            } else {
+                throw new Error(result.error || 'Failed to delete');
+            }
+        } catch (error) {
+            showToast(error.message, 'error');
+        }
+    }
+</script>
+{% endblock %}
